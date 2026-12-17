@@ -1,0 +1,7 @@
+Coloca aquí tus propias imágenes de fondo (PNG, JPG, JPEG, BMP o WEBP) o haz CLIC DERECHO sobre cualquiera de los 4 cuadros del menú inicial -> "Elegir imagen de fondo...".
+
+Nombres automáticos reconocidos:
+- resumen.png (o .jpg)            -> Cuadro 1 (arriba izquierda: Resumen General)
+- dinero_ganado.png (o .jpg)      -> Cuadro 2 (arriba derecha: Dinero Ganado)
+- dinero_perdido.png (o .jpg)     -> Cuadro 3 (abajo izquierda: Dinero Perdido / Gastos)
+- cuentas_pendientes.png (o .jpg) -> Cuadro 4 (abajo derecha: Cuentas Pendientes e Intereses)

@@ -1,0 +1,70 @@
+<Window x:Class="FinanzasApp.Windows.PagoCuentaDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Registrar Pago de Cuenta"
+        Width="440" Height="490"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize"
+        Background="{StaticResource BgCard}">
+    <Grid Margin="22">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Margin="0,0,0,10">
+            <TextBlock x:Name="TxtTitulo" Text="Abono a Cuenta" Foreground="{StaticResource TextPrimary}"
+                       FontSize="16" FontWeight="Bold"/>
+            <TextBlock x:Name="TxtInfo" Text="Saldo pendiente..." Foreground="{StaticResource TextMuted}"
+                       FontSize="12" Margin="0,4,0,0"/>
+        </StackPanel>
+
+        <StackPanel Grid.Row="1">
+            <TextBlock Text="Fecha del pago (AAAA-MM-DD)" Style="{StaticResource FieldLabel}"/>
+            <TextBox x:Name="TxtFecha"/>
+
+            <Grid Margin="0,4,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="12"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="Pago a CAPITAL (S/)" Style="{StaticResource FieldLabel}"/>
+                    <TextBox x:Name="TxtCapital"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                    <TextBlock Text="Pago de INTERÉS (S/)" Foreground="{StaticResource TextPrimary}"
+                               FontWeight="Bold" FontSize="12" Margin="0,8,0,4"/>
+                    <TextBox x:Name="TxtInteres"/>
+                </StackPanel>
+            </Grid>
+
+            <TextBlock Text="Actualizar próxima fecha de vencimiento (opcional)" Style="{StaticResource FieldLabel}"/>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="8"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBox x:Name="TxtNuevoVenc" Grid.Column="0"/>
+                <Button Grid.Column="2" Content="+30 días" Style="{StaticResource ModernButton}"
+                        Padding="10,5" Click="BtnMas30Dias_Click"/>
+            </Grid>
+
+            <TextBlock Text="Nota (ej. Cuota 2, pago adelantado)" Style="{StaticResource FieldLabel}"/>
+            <TextBox x:Name="TxtNotas"/>
+
+            <CheckBox x:Name="ChkSumarCuota" Content="Contabilizar como 1 cuota pagada"
+                      IsChecked="True" Margin="0,12,0,0"/>
+        </StackPanel>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+            <Button Content="Cancelar" Style="{StaticResource ModernButton}" Margin="0,0,10,0"
+                    Click="BtnCancelar_Click"/>
+            <Button Content="Confirmar Pago" Style="{StaticResource PrimaryButton}"
+                    Click="BtnGuardar_Click"/>
+        </StackPanel>
+    </Grid>
+</Window>

@@ -1,0 +1,93 @@
+name: Deploy automático a cPanel (SSH)
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    paths:
+      - 'FinanzasWeb_cPanel/**'
+      - '.github/workflows/deploy-cpanel.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-cpanel
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar código del repositorio
+        uses: actions/checkout@v4
+
+      - name: Validar secretos de cPanel
+        env:
+          CPANEL_HOST: ${{ secrets.CPANEL_HOST }}
+          CPANEL_USER: ${{ secrets.CPANEL_USER }}
+          CPANEL_SSH_KEY: ${{ secrets.CPANEL_SSH_KEY }}
+          CPANEL_TARGET_DIR: ${{ secrets.CPANEL_TARGET_DIR }}
+        run: |
+          if [ -z "$CPANEL_HOST" ] || [ -z "$CPANEL_USER" ] || [ -z "$CPANEL_SSH_KEY" ] || [ -z "$CPANEL_TARGET_DIR" ]; then
+            echo "::error::Faltan secretos en GitHub (CPANEL_HOST, CPANEL_USER, CPANEL_SSH_KEY o CPANEL_TARGET_DIR). Revisa DESPLIEGUE_AUTOMATICO_GITHUB.md."
+            exit 1
+          fi
+
+      - name: Verificar sintaxis JS antes de subir
+        run: |
+          node --check FinanzasWeb_cPanel/assets/app.js
+          node --check FinanzasWeb_cPanel/sw.js
+
+      - name: Configurar llave SSH
+        env:
+          CPANEL_HOST: ${{ secrets.CPANEL_HOST }}
+          CPANEL_PORT: ${{ secrets.CPANEL_PORT }}
+          CPANEL_SSH_KEY: ${{ secrets.CPANEL_SSH_KEY }}
+        run: |
+          PORT="${CPANEL_PORT:-22}"
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$CPANEL_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -p "$PORT" -H "$CPANEL_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: Desplegar FinanzasWeb_cPanel en el subdominio de cPanel
+        env:
+          CPANEL_HOST: ${{ secrets.CPANEL_HOST }}
+          CPANEL_USER: ${{ secrets.CPANEL_USER }}
+          CPANEL_PORT: ${{ secrets.CPANEL_PORT }}
+          CPANEL_TARGET_DIR: ${{ secrets.CPANEL_TARGET_DIR }}
+        run: |
+          PORT="${CPANEL_PORT:-22}"
+          TARGET="${CPANEL_TARGET_DIR%/}/"
+          SSH_OPTS="-i ~/.ssh/deploy_key -p $PORT -o StrictHostKeyChecking=accept-new -o BatchMode=yes"
+
+          # Asegurar carpeta destino
+          ssh $SSH_OPTS "$CPANEL_USER@$CPANEL_HOST" "mkdir -p '$TARGET'"
+
+          # Usar rsync si está disponible en cPanel (conserva config.php y .well-known de AutoSSL)
+          if ssh $SSH_OPTS "$CPANEL_USER@$CPANEL_HOST" "command -v rsync >/dev/null 2>&1"; then
+            echo "Desplegando con rsync sobre SSH..."
+            rsync -avz --delete \
+              -e "ssh $SSH_OPTS" \
+              --exclude='config.php' \
+              --exclude='config.example.php' \
+              --exclude='*.sql' \
+              --exclude='*.md' \
+              --exclude='.well-known/' \
+              --exclude='cgi-bin/' \
+              --exclude='error_log' \
+              FinanzasWeb_cPanel/ "$CPANEL_USER@$CPANEL_HOST:$TARGET"
+          else
+            echo "rsync no disponible en cPanel; desplegando con scp..."
+            mkdir -p /tmp/cpanel_stage
+            rsync -a \
+              --exclude='config.php' \
+              --exclude='config.example.php' \
+              --exclude='*.sql' \
+              --exclude='*.md' \
+              FinanzasWeb_cPanel/ /tmp/cpanel_stage/
+            scp -i ~/.ssh/deploy_key -P "$PORT" -o StrictHostKeyChecking=accept-new -o BatchMode=yes -r /tmp/cpanel_stage/. "$CPANEL_USER@$CPANEL_HOST:$TARGET"
+          fi
+
+          echo "Despliegue completado en $CPANEL_HOST:$TARGET"

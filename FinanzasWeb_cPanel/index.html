@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0A0A0A">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Finanzas S/">
+  <title>Control Financiero Personal (S/)</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./assets/icon-192.png">
+  <link rel="stylesheet" href="./assets/styles.css">
+</head>
+<body>
+
+  <!-- ============================================================ -->
+  <!-- PANTALLA DE INICIO DE SESIÓN / REGISTRO MULTI-USUARIO -->
+  <!-- ============================================================ -->
+  <section id="screen-auth" class="screen screen-pin active">
+    <div class="auth-box">
+      <div class="pin-logo">S/</div>
+      <h1 class="pin-title">Control Financiero</h1>
+      <p id="auth-sub" class="pin-sub">Inicia sesión o crea tu cuenta personal</p>
+
+      <div class="auth-tabs">
+        <button type="button" id="tab-auth-login" class="auth-tab active">Iniciar Sesión</button>
+        <button type="button" id="tab-auth-register" class="auth-tab">Crear Cuenta</button>
+      </div>
+
+      <form id="form-auth" class="auth-form">
+        <div id="auth-nombre-wrap" class="hidden">
+          <label class="auth-label">Nombre completo</label>
+          <input id="auth-nombre" class="auth-input" type="text" placeholder="Ej. Carlos Mendoza" autocomplete="name">
+        </div>
+
+        <label class="auth-label">Correo electrónico</label>
+        <input id="auth-email" class="auth-input" type="email" placeholder="tu@correo.com" autocomplete="email" required>
+
+        <label class="auth-label">Contraseña</label>
+        <input id="auth-password" class="auth-input" type="password" placeholder="Mínimo 6 caracteres" autocomplete="current-password" required>
+
+        <p id="auth-error" class="pin-error"></p>
+        <button type="submit" id="btn-auth-submit" class="btn btn-white btn-full btn-lg">Entrar</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ============================================================ -->
+  <!-- CONTENEDOR PRINCIPAL DE LA APP -->
+  <!-- ============================================================ -->
+  <div id="app-shell" class="app-shell hidden">
+    <main id="app-main" class="app-main">
+
+      <!-- 0) MENÚ PRINCIPAL: SOLO 4 CUADROS CON IMAGEN DE FONDO + NOMBRE + MONTO -->
+      <section id="view-menu" class="view view-menu active">
+        <div class="menu-grid">
+          <div class="menu-tile" style="background-image:url('./assets/imagenes/resumen.jpg')" data-open="resumen">
+            <div class="menu-pill">
+              <span class="menu-label">RESUMEN GENERAL</span>
+              <strong id="menu-resumen-val" class="menu-amount">S/ 0.00</strong>
+            </div>
+          </div>
+
+          <div class="menu-tile" style="background-image:url('./assets/imagenes/dinero_ganado.jpg')" data-open="ingresos">
+            <div class="menu-pill">
+              <span class="menu-label">DINERO GANADO</span>
+              <strong id="menu-ingresos-val" class="menu-amount">S/ 0.00</strong>
+            </div>
+          </div>
+
+          <div class="menu-tile" style="background-image:url('./assets/imagenes/dinero_perdido.jpg')" data-open="gastos">
+            <div class="menu-pill">
+              <span class="menu-label">DINERO PERDIDO / GASTOS</span>
+              <strong id="menu-gastos-val" class="menu-amount">S/ 0.00</strong>
+            </div>
+          </div>
+
+          <div class="menu-tile" style="background-image:url('./assets/imagenes/cuentas_pendientes.jpg')" data-open="cuentas">
+            <div class="menu-pill">
+              <span class="menu-label">CUENTAS PENDIENTES E INTERESES</span>
+              <strong id="menu-cuentas-val" class="menu-amount">S/ 0.00</strong>
+            </div>
+          </div>
+        </div>
+        <button id="btn-install-pwa" class="install-pill hidden">⬇ Instalar en mi celular</button>
+      </section>
+
+      <!-- 1) ÁREA: RESUMEN GENERAL -->
+      <section id="view-resumen" class="view">
+        <div class="scroll-area">
+          <div class="card toolbar-card">
+            <div class="toolbar-row">
+              <div>
+                <strong>Resumen General</strong>
+                <div id="user-badge" class="muted" style="font-size:12px;margin-top:2px;"></div>
+              </div>
+              <select id="sel-periodo" class="input input-inline">
+                <option value="Todo">Todo</option>
+                <option value="Hoy">Hoy</option>
+                <option value="Últimos 7 días">Últimos 7 días</option>
+                <option value="Este mes">Este mes</option>
+                <option value="Últimos 30 días">Últimos 30 días</option>
+              </select>
+            </div>
+            <div class="toolbar-actions">
+              <button id="btn-sync-now" class="btn btn-dark btn-sm">↻ Sincronizar</button>
+              <button id="btn-open-presupuestos" class="btn btn-outline btn-sm">Metas y Límites</button>
+              <button id="btn-export-gastos" class="btn btn-outline btn-sm">CSV Gastos</button>
+              <button id="btn-export-ingresos" class="btn btn-outline btn-sm">CSV Ingresos</button>
+              <button id="btn-export-cuentas" class="btn btn-outline btn-sm">CSV Cuentas</button>
+              <button id="btn-cargar-ejemplo" class="btn btn-dark btn-sm">Cargar Ejemplo</button>
+              <button id="btn-cerrar-sesion" class="btn btn-outline btn-sm">Cerrar Sesión</button>
+            </div>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="card kpi-card">
+              <div class="kpi-bar"></div>
+              <span class="kpi-title">DINERO GANADO</span>
+              <strong id="kpi-ingresos" class="kpi-value">S/ 0.00</strong>
+              <small class="kpi-sub">Ingresos del período</small>
+            </div>
+            <div class="card kpi-card">
+              <div class="kpi-bar" style="background:#333"></div>
+              <span class="kpi-title">DINERO PERDIDO / GASTOS</span>
+              <strong id="kpi-gastos" class="kpi-value">S/ 0.00</strong>
+              <small id="kpi-gastos-sub" class="kpi-sub">0% de tus ingresos</small>
+            </div>
+            <div class="card kpi-card">
+              <div class="kpi-bar" style="background:#525252"></div>
+              <span class="kpi-title">CUENTAS PENDIENTES</span>
+              <strong id="kpi-pendiente" class="kpi-value">S/ 0.00</strong>
+              <small id="kpi-pendiente-sub" class="kpi-sub">0 activas</small>
+            </div>
+            <div class="card kpi-card">
+              <div class="kpi-bar" style="background:#737373"></div>
+              <span class="kpi-title">INTERÉS PAGADO</span>
+              <strong id="kpi-interes" class="kpi-value">S/ 0.00</strong>
+              <small id="kpi-interes-sub" class="kpi-sub">Histórico: S/ 0.00</small>
+            </div>
+            <div class="card kpi-card kpi-card-dark">
+              <div class="kpi-bar" style="background:#fff"></div>
+              <span class="kpi-title">BALANCE DISPONIBLE</span>
+              <strong id="kpi-balance" class="kpi-value">S/ 0.00</strong>
+              <small id="kpi-balance-sub" class="kpi-sub">Ingresos - gastos - pagos</small>
+            </div>
+          </div>
+
+          <div class="dash-split">
+            <div class="card">
+              <h3 class="card-h">Distribución de Dinero Perdido</h3>
+              <p class="card-sub">Pasajes, comida rápida, bebidas, galletas y compras</p>
+              <div id="donut-container" class="donut-wrap"></div>
+              <div class="diag-box">
+                <strong>Diagnóstico Rápido</strong>
+                <p id="diag-1">Sin gastos registrados en este período.</p>
+                <small id="diag-2"></small>
+              </div>
+            </div>
+
+            <div class="card">
+              <h3 class="card-h">Desglose de Fugas vs. Límites</h3>
+              <p class="card-sub">Ordenado de mayor a menor gasto</p>
+              <div id="lista-fugas" class="fugas-list"></div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top:14px;">
+            <div class="toolbar-row" style="margin-bottom:8px;">
+              <h3 class="card-h" style="margin:0;">Radar de Cuentas Pendientes y Tiempo de Pago</h3>
+              <small id="txt-proporcion-deuda" class="muted"></small>
+            </div>
+            <div id="barra-deuda" class="stacked-bar"></div>
+            <div id="lista-cuentas-dash" class="cuentas-dash-grid"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2) ÁREA: DINERO GANADO -->
+      <section id="view-ingresos" class="view">
+        <!-- 2A: 2 cuadros -->
+        <div id="ing-submenu" class="two-box-grid">
+          <div class="big-option-card" id="tile-ing-registrar">
+            <div class="circle-plus">+</div>
+            <h2>REGISTRAR</h2>
+            <p>Sueldo, trabajo extra, ventas, freelance o bonos</p>
+          </div>
+          <div class="big-option-card" id="tile-ing-historial">
+            <div id="sub-ing-total" class="badge-black">S/ 0.00</div>
+            <h2>VER HISTORIAL</h2>
+            <p>Revisar, editar o eliminar ingresos registrados</p>
+          </div>
+        </div>
+
+        <!-- 2B: 6 botones grandes -->
+        <div id="ing-categorias" class="cat-grid-6 hidden">
+          <button class="cat-big-btn" data-ing-cat="Sueldo">Sueldo</button>
+          <button class="cat-big-btn" data-ing-cat="Trabajo Extra">Trabajo Extra</button>
+          <button class="cat-big-btn" data-ing-cat="Ventas">Ventas</button>
+          <button class="cat-big-btn" data-ing-cat="Freelance">Freelance</button>
+          <button class="cat-big-btn" data-ing-cat="Bono">Bono</button>
+          <button class="cat-big-btn" data-ing-cat="Otros">Otros</button>
+        </div>
+
+        <!-- 2C: Formulario registro ingreso -->
+        <div id="ing-registrar" class="form-center hidden">
+          <form id="form-ingreso" class="card form-card">
+            <span id="badge-ing-cat" class="badge-black-sm">Sueldo</span>
+            <label class="field-label">Concepto / Origen del ingreso</label>
+            <input id="ing-concepto" class="input input-lg" type="text" placeholder="Ej. Quincena, servicio técnico...">
+
+            <label class="field-label">Monto ganado (S/)</label>
+            <input id="ing-monto" class="input input-amount" type="number" inputmode="decimal" step="0.01" min="0.01" placeholder="0.00" required>
+
+            <label class="field-label">Fecha</label>
+            <input id="ing-fecha" class="input" type="date" disabled>
+            <label class="check-row"><input id="ing-fecha-auto" type="checkbox" checked> Fecha automática</label>
+
+            <label class="field-label">Notas (opcional)</label>
+            <input id="ing-notas" class="input" type="text" placeholder="Ej. Pago por Yape">
+
+            <button type="submit" class="btn btn-dark btn-full btn-lg" style="margin-top:16px;">+ Guardar Ingreso</button>
+          </form>
+        </div>
+
+        <!-- 2D: Historial ingresos -->
+        <div id="ing-historial" class="scroll-area hidden">
+          <div class="card">
+            <div class="toolbar-row" style="margin-bottom:12px;">
+              <h3 class="card-h" style="margin:0;">Historial de Ingresos</h3>
+              <button id="btn-ing-ir-reg" class="btn btn-dark btn-sm">+ Registrar</button>
+            </div>
+            <div id="lista-ingresos" class="records-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3) ÁREA: DINERO PERDIDO / GASTOS -->
+      <section id="view-gastos" class="view">
+        <!-- 3A: 2 cuadros -->
+        <div id="gas-submenu" class="two-box-grid">
+          <div class="big-option-card" id="tile-gas-registrar">
+            <div class="circle-plus">+</div>
+            <h2>REGISTRAR</h2>
+            <p>Pasajes, comida rápida, bebidas, galletas o compras</p>
+          </div>
+          <div class="big-option-card" id="tile-gas-historial">
+            <div id="sub-gas-total" class="badge-black">S/ 0.00</div>
+            <h2>VER HISTORIAL</h2>
+            <p>Revisar, filtrar por categoría, editar o eliminar gastos</p>
+          </div>
+        </div>
+
+        <!-- 3B: 6 botones grandes -->
+        <div id="gas-categorias" class="cat-grid-6 hidden">
+          <button class="cat-big-btn" data-gas-cat="Pasajes">Pasajes</button>
+          <button class="cat-big-btn" data-gas-cat="Comida rápida">Comida rápida</button>
+          <button class="cat-big-btn" data-gas-cat="Bebidas">Bebidas</button>
+          <button class="cat-big-btn" data-gas-cat="Galletas">Galletas</button>
+          <button class="cat-big-btn" data-gas-cat="Compras">Compras</button>
+          <button class="cat-big-btn" data-gas-cat="Otros">Otros</button>
+        </div>
+
+        <!-- 3C: Formulario registro gasto -->
+        <div id="gas-registrar" class="form-center hidden">
+          <form id="form-gasto" class="card form-card">
+            <span id="badge-gas-cat" class="badge-black-sm">Pasajes</span>
+            <label class="field-label">¿Qué gasto es? (Descripción)</label>
+            <input id="gas-desc" class="input input-lg" type="text" placeholder="Ej. Micro, broaster, gaseosa, galletas...">
+
+            <label class="field-label">Monto gastado (S/)</label>
+            <input id="gas-monto" class="input input-amount" type="number" inputmode="decimal" step="0.01" min="0.01" placeholder="0.00" required>
+
+            <label class="field-label">Fecha</label>
+            <input id="gas-fecha" class="input" type="date" disabled>
+            <label class="check-row"><input id="gas-fecha-auto" type="checkbox" checked> Fecha automática</label>
+
+            <label class="check-row" style="margin-top:10px;"><input id="gas-es-fuga" type="checkbox" checked> Marcar como dinero perdido / gasto hormiga</label>
+
+            <button type="submit" class="btn btn-dark btn-full btn-lg" style="margin-top:16px;">+ Guardar Gasto</button>
+          </form>
+        </div>
+
+        <!-- 3D: Historial gastos -->
+        <div id="gas-historial" class="scroll-area hidden">
+          <div class="mini-cats-grid">
+            <div class="card mini-cat"><span>Pasajes</span><strong id="mini-pasajes">S/ 0.00</strong></div>
+            <div class="card mini-cat"><span>Comida rápida</span><strong id="mini-comida">S/ 0.00</strong></div>
+            <div class="card mini-cat"><span>Bebidas</span><strong id="mini-bebidas">S/ 0.00</strong></div>
+            <div class="card mini-cat"><span>Galletas</span><strong id="mini-galletas">S/ 0.00</strong></div>
+            <div class="card mini-cat"><span>Compras</span><strong id="mini-compras">S/ 0.00</strong></div>
+          </div>
+          <div class="card">
+            <div class="toolbar-row" style="margin-bottom:12px;">
+              <h3 class="card-h" style="margin:0;">Historial de Gastos</h3>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <select id="sel-gas-filtro" class="input input-inline">
+                  <option value="Todas">Todas</option>
+                  <option value="Pasajes">Pasajes</option>
+                  <option value="Comida rápida">Comida rápida</option>
+                  <option value="Bebidas">Bebidas</option>
+                  <option value="Galletas">Galletas</option>
+                  <option value="Compras">Compras</option>
+                  <option value="Otros">Otros</option>
+                </select>
+                <button id="btn-gas-ir-reg" class="btn btn-dark btn-sm">+ Registrar</button>
+              </div>
+            </div>
+            <div id="lista-gastos" class="records-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4) ÁREA: CUENTAS PENDIENTES E INTERESES -->
+      <section id="view-cuentas" class="view">
+        <!-- 4A: 2 cuadros -->
+        <div id="cue-submenu" class="two-box-grid">
+          <div class="big-option-card" id="tile-cue-registrar">
+            <div class="circle-plus">+</div>
+            <h2>REGISTRAR</h2>
+            <p>Registrar cuenta pendiente con entidad o persona</p>
+          </div>
+          <div class="big-option-card" id="tile-cue-historial">
+            <div id="sub-cue-total" class="badge-black">S/ 0.00</div>
+            <h2>VER HISTORIAL</h2>
+            <p>Ver vencimientos, registrar pagos de capital e interés</p>
+          </div>
+        </div>
+
+        <!-- 4B: 2 botones grandes ENTIDAD / PERSONA -->
+        <div id="cue-tipo" class="two-box-grid two-box-full hidden">
+          <button class="cat-big-btn cat-big-col" data-cue-tipo="Entidad">
+            <span class="big-title">ENTIDAD</span>
+            <span class="big-sub">Banco, caja, tarjeta de crédito, financiera o servicio</span>
+          </button>
+          <button class="cat-big-btn cat-big-col" data-cue-tipo="Persona">
+            <span class="big-title">PERSONA</span>
+            <span class="big-sub">Familiar, amigo o préstamo personal</span>
+          </button>
+        </div>
+
+        <!-- 4C: Formulario registro cuenta -->
+        <div id="cue-registrar" class="form-center hidden">
+          <form id="form-cuenta" class="card form-card">
+            <span id="badge-cue-tipo" class="badge-black-sm">ENTIDAD</span>
+
+            <label id="lbl-cue-acreedor" class="field-label">Nombre de la Entidad</label>
+            <input id="cue-acreedor" class="input input-lg" type="text" required>
+
+            <label class="field-label">Descripción</label>
+            <input id="cue-desc" class="input" type="text" placeholder="Ej. Compras en cuotas, préstamo...">
+
+            <div class="two-cols">
+              <div>
+                <label class="field-label">Monto Capital (S/)</label>
+                <input id="cue-monto" class="input input-amount" type="number" inputmode="decimal" step="0.01" min="0.01" required>
+              </div>
+              <div>
+                <label class="field-label">Tasa Interés (%/mes)</label>
+                <input id="cue-tasa" class="input" type="number" inputmode="decimal" step="0.01" min="0" value="0">
+              </div>
+            </div>
+
+            <div class="two-cols">
+              <div>
+                <label class="field-label">Fecha Inicio</label>
+                <input id="cue-inicio" class="input" type="date" disabled>
+                <label class="check-row"><input id="cue-fecha-auto" type="checkbox" checked> Fecha automática</label>
+              </div>
+              <div>
+                <label class="field-label">Fecha Vencimiento</label>
+                <input id="cue-venc" class="input" type="date" required>
+                <div class="quick-days">
+                  <button type="button" class="btn btn-outline btn-xs" data-days="7">+7d</button>
+                  <button type="button" class="btn btn-outline btn-xs" data-days="15">+15d</button>
+                  <button type="button" class="btn btn-outline btn-xs" data-days="30">+30d</button>
+                  <button type="button" class="btn btn-outline btn-xs" data-days="60">+60d</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="two-cols">
+              <div>
+                <label class="field-label">N° de Cuotas</label>
+                <input id="cue-cuotas" class="input" type="number" min="1" value="1">
+              </div>
+              <div>
+                <label class="field-label">Interés ya pagado (S/)</label>
+                <input id="cue-int-ini" class="input" type="number" inputmode="decimal" step="0.01" min="0" value="0">
+              </div>
+            </div>
+
+            <div id="cue-estimado" class="est-box">Cuota aprox.: S/ 0.00 • Interés/mes: S/ 0.00</div>
+
+            <button type="submit" class="btn btn-dark btn-full btn-lg" style="margin-top:14px;">+ Registrar Cuenta Pendiente</button>
+          </form>
+        </div>
+
+        <!-- 4D: Historial cuentas y pagos -->
+        <div id="cue-historial" class="scroll-area hidden">
+          <div id="banner-resumen-cuentas" class="dark-banner">Saldo pendiente: S/ 0.00</div>
+
+          <div class="card" style="margin-bottom:14px;">
+            <div class="toolbar-row" style="margin-bottom:12px;">
+              <h3 class="card-h" style="margin:0;">Cuentas Pendientes</h3>
+              <button id="btn-cue-ir-reg" class="btn btn-dark btn-sm">+ Registrar</button>
+            </div>
+            <div id="lista-cuentas" class="records-list"></div>
+          </div>
+
+          <div class="card">
+            <h3 class="card-h" style="margin-bottom:10px;">Historial de Pagos Realizados (Capital e Interés)</h3>
+            <div id="lista-pagos" class="records-list"></div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- INDICADOR DISCRETO DE ESTADO OFFLINE / SINCRONIZACIÓN -->
+    <button id="sync-pill" class="sync-pill hidden" type="button" title="Toca para sincronizar ahora"></button>
+
+    <!-- BOTÓN INFERIOR CENTRADO CON FLECHA DE SÍMBOLO PARA REGRESAR -->
+    <nav id="bottom-nav" class="bottom-nav hidden">
+      <button id="btn-back" class="back-arrow-btn" aria-label="Regresar" title="Regresar">
+        <svg viewBox="0 0 32 28" width="28" height="24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M 24 14 L 8 14 M 15 7 L 8 14 L 15 21"/>
+        </svg>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- OVERLAY 1: ALERTA PANTALLA COMPLETA VERDE CON CHECK ANIMADO -->
+  <!-- ============================================================ -->
+  <div id="overlay-guardado" class="overlay-green hidden">
+    <div class="overlay-green-inner">
+      <div class="check-circle">
+        <svg viewBox="0 0 156 156" width="150" height="150">
+          <path id="svg-check-path" d="M 38 80 L 66 108 L 118 48" fill="none" stroke="#FFFFFF" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <h2>¡Guardado exitosamente!</h2>
+      <p id="overlay-detalle" class="overlay-detail"></p>
+      <span class="overlay-hint">Toca la pantalla o presiona cualquier tecla para continuar</span>
+    </div>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- OVERLAY 2: PREGUNTA POST-GUARDADO -->
+  <!-- ============================================================ -->
+  <div id="overlay-siguiente" class="overlay-modal hidden">
+    <div class="modal-card modal-pop">
+      <h3 style="text-align:center;margin:0 0 6px;">¿Qué deseas hacer ahora?</h3>
+      <p id="txt-sig-sub" class="muted" style="text-align:center;margin:0 0 20px;"></p>
+      <div class="two-cols">
+        <button id="btn-sig-otro" class="btn btn-dark btn-lg">+ Registrar otro</button>
+        <button id="btn-sig-historial" class="btn btn-outline btn-lg">Ver historial</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- MODAL GENÉRICO (PAGO DE CUENTA / EDITAR / PRESUPUESTOS) -->
+  <!-- ============================================================ -->
+  <div id="modal-generic" class="overlay-modal hidden">
+    <div class="modal-card modal-pop">
+      <div class="toolbar-row" style="margin-bottom:10px;">
+        <h3 id="modal-title" style="margin:0;">Modal</h3>
+        <button id="btn-modal-close" class="btn btn-outline btn-xs">✕</button>
+      </div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <button id="pwa-update-pill" class="pwa-update-pill hidden" type="button">✨ Nueva versión disponible • Toca para actualizar</button>
+
+  <script src="./assets/app.js"></script>
+</body>
+</html>

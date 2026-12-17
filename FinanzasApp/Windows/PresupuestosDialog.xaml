@@ -1,0 +1,32 @@
+<Window x:Class="FinanzasApp.Windows.PresupuestosDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Metas de Ahorro y Límites de Gastos"
+        Width="440" Height="540"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize"
+        Background="{StaticResource BgCard}">
+    <Grid Margin="22">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Margin="0,0,0,12">
+            <TextBlock Text="Límites de Dinero Perdido y Meta de Ahorro"
+                       Foreground="{StaticResource TextPrimary}" FontSize="15.5" FontWeight="Bold"/>
+            <TextBlock Text="Define cuánto máximo quieres gastar en cada categoría (0 = sin límite)."
+                       Foreground="{StaticResource TextMuted}" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap"/>
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel x:Name="PanelCampos"/>
+        </ScrollViewer>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+            <Button Content="Cancelar" Style="{StaticResource ModernButton}" Margin="0,0,10,0" Click="BtnCancelar_Click"/>
+            <Button Content="Guardar Límites" Style="{StaticResource PrimaryButton}" Click="BtnGuardar_Click"/>
+        </StackPanel>
+    </Grid>
+</Window>

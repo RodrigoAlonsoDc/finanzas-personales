@@ -1,0 +1,16 @@
+bin/
+obj/
+.vs/
+*.user
+*.db
+*.csv
+FinanzasWeb_cPanel/config.php
+FinanzasWeb_subir_a_cpanel.zip
+sync_config.json
+Dist_Windows/
+FinanzasApp_Windows_Portable.zip
+FinanzasApp_Windows_Portable.zip.sha256
+*.key
+*.pem
+id_ed25519*
+id_rsa*

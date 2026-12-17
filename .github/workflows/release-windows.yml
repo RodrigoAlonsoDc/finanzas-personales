@@ -1,0 +1,80 @@
+name: Publicar actualización automática Windows (GitHub Releases)
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Versión a publicar (ej. 1.1.0)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: windows-latest
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+
+      - name: Instalar .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Calcular versión y configurar repositorio en .csproj
+        shell: pwsh
+        run: |
+          $rawVer = if ("${{ github.event_name }}" -eq "workflow_dispatch") { "${{ inputs.version }}" } else { "${{ github.ref_name }}" }
+          $ver = $rawVer.Trim().TrimStart('v', 'V')
+          if ($ver -notmatch '^\d+\.\d+\.\d+$') {
+            throw "Versión inválida '$ver'. Usa formato v1.2.3"
+          }
+          $tag = "v$ver"
+          echo "APP_VERSION=$ver" >> $env:GITHUB_ENV
+          echo "RELEASE_TAG=$tag" >> $env:GITHUB_ENV
+
+          $csprojPath = "FinanzasApp\FinanzasApp.csproj"
+          $xml = [xml](Get-Content $csprojPath -Encoding UTF8)
+          $pg = $xml.Project.PropertyGroup[0]
+          $pg.Version = $ver
+          $pg.AssemblyVersion = "$ver.0"
+          $pg.FileVersion = "$ver.0"
+          $pg.InformationalVersion = $ver
+          $pg.GitHubUpdateRepo = "${{ github.repository }}"
+          $xml.Save((Resolve-Path $csprojPath).Path)
+
+      - name: Ejecutar pruebas unitarias
+        run: dotnet test FinanzasNet.sln -c Release
+
+      - name: Compilar FinanzasApp.exe portable (Windows x64)
+        run: |
+          dotnet publish FinanzasApp\FinanzasApp.csproj -c Release -r win-x64 --self-contained true `
+            -p:PublishSingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=true `
+            -p:EnableCompressionInSingleFile=true `
+            -o Dist_Windows
+          Remove-Item "Dist_Windows\*.pdb" -Force -ErrorAction SilentlyContinue
+
+      - name: Empaquetar ZIP y firma SHA-256
+        shell: pwsh
+        run: |
+          $zip = "FinanzasApp_Windows_Portable.zip"
+          $sha = "$zip.sha256"
+          Compress-Archive -Path "Dist_Windows\*" -DestinationPath $zip -CompressionLevel Optimal
+          $hash = (Get-FileHash -Path $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          Set-Content -Path $sha -Value "$hash  $zip" -Encoding ASCII
+
+      - name: Publicar en GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.RELEASE_TAG }}
+          name: "Versión ${{ env.RELEASE_TAG }}"
+          generate_release_notes: true
+          files: |
+            FinanzasApp_Windows_Portable.zip
+            FinanzasApp_Windows_Portable.zip.sha256
