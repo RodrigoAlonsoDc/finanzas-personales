@@ -46,6 +46,7 @@ jobs:
       - name: Configurar llave SSH
         env:
           CPANEL_HOST: ${{ secrets.CPANEL_HOST }}
+          CPANEL_USER: ${{ secrets.CPANEL_USER }}
           CPANEL_PORT: ${{ secrets.CPANEL_PORT }}
           CPANEL_SSH_KEY: ${{ secrets.CPANEL_SSH_KEY }}
         run: |
@@ -56,22 +57,32 @@ jobs:
           chmod 600 ~/.ssh/deploy_key
           ssh-keyscan -p "$PORT" -H "$CPANEL_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
 
+          cat > ~/.ssh/config <<EOF
+          Host cpanel-deploy
+            HostName $CPANEL_HOST
+            User $CPANEL_USER
+            Port $PORT
+            IdentityFile ~/.ssh/deploy_key
+            IdentitiesOnly yes
+            StrictHostKeyChecking accept-new
+            BatchMode yes
+          EOF
+          chmod 600 ~/.ssh/config
+
       - name: Desplegar FinanzasWeb_cPanel por SFTP (no requiere shell SSH)
         env:
           CPANEL_HOST: ${{ secrets.CPANEL_HOST }}
           CPANEL_USER: ${{ secrets.CPANEL_USER }}
-          CPANEL_PORT: ${{ secrets.CPANEL_PORT }}
           CPANEL_TARGET_DIR: ${{ secrets.CPANEL_TARGET_DIR }}
         run: |
-          PORT="${CPANEL_PORT:-22}"
           TARGET="${CPANEL_TARGET_DIR%/}"
 
           lftp -e "
-            set sftp:connect-program \"ssh -a -x -i $HOME/.ssh/deploy_key -p $PORT -o StrictHostKeyChecking=accept-new -o BatchMode=yes\";
+            set sftp:auto-confirm yes;
             set net:max-retries 2;
             set net:timeout 25;
             set cmd:fail-exit yes;
-            open sftp://$CPANEL_USER:unused@$CPANEL_HOST:$PORT;
+            open sftp://$CPANEL_USER:unused@cpanel-deploy;
             mirror -R --verbose --no-perms --overwrite \
               --exclude-glob config.php \
               --exclude-glob config.example.php \
